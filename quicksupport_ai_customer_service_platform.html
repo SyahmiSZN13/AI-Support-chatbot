@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickSupport AI — Intelligent Customer Support Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom subtle scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.15); }
+        }
+        .live-dot { animation: pulse-dot 2s infinite ease-in-out; }
+
+        @keyframes bounce-typing {
+            0%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-5px); }
+        }
+        .typing-dot:nth-child(1) { animation: bounce-typing 1.4s infinite ease-in-out 0s; }
+        .typing-dot:nth-child(2) { animation: bounce-typing 1.4s infinite ease-in-out 0.2s; }
+        .typing-dot:nth-child(3) { animation: bounce-typing 1.4s infinite ease-in-out 0.4s; }
+
+        .chat-bubble-enter {
+            animation: slideUpFade 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased h-screen flex flex-col overflow-hidden">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between shrink-0 z-20 shadow-sm">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+                <i class="fa-solid fa-headset text-lg"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-bold text-lg tracking-tight text-slate-900">QuickSupport AI</h1>
+                    <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 live-dot"></span>
+                        Online • Powered by AI
+                    </span>
+                </div>
+                <p class="text-xs text-slate-500 hidden sm:block">Enterprise Autonomous Customer Resolution & Triage</p>
+            </div>
+        </div>
+
+        <!-- View Switcher & Global Actions -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- View Mode Toggle -->
+            <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
+                <button id="btnViewHelpdesk" onclick="setViewMode('helpdesk')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-600 shadow-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-table-columns"></i>
+                    <span class="hidden md:inline">Helpdesk Workspace</span>
+                </button>
+                <button id="btnViewWidget" onclick="setViewMode('widget')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                    <i class="fa-regular fa-window-maximize"></i>
+                    <span class="hidden md:inline">Widget Preview</span>
+                </button>
+            </div>
+
+            <!-- Action Buttons -->
+            <button onclick="exportTranscript()" title="Export Chat Transcript" class="p-2 sm:px-3 sm:py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors flex items-center gap-1.5">
+                <i class="fa-solid fa-download text-slate-500"></i>
+                <span class="hidden lg:inline">Export</span>
+            </button>
+            <button onclick="clearConversation()" title="Clear Conversation" class="p-2 sm:px-3 sm:py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-700 text-xs font-medium transition-colors flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate-right"></i>
+                <span class="hidden lg:inline">Reset</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main id="mainWorkspace" class="flex-1 flex overflow-hidden relative">
+
+        <!-- LEFT SIDEBAR: Business Context & Knowledge Base Switcher -->
+        <aside id="leftSidebar" class="w-full md:w-80 bg-white border-r border-slate-200 flex flex-col shrink-0 z-10 overflow-y-auto">
+            <div class="p-4 border-b border-slate-100">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Active Business Context</label>
+                <div class="grid grid-cols-1 gap-2" id="contextButtons">
+                    <button onclick="selectContext('ecommerce')" data-ctx="ecommerce" class="ctx-btn text-left p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 transition-all flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="fa-solid fa-bag-shopping text-sm"></i>
+                        </div>
+                        <div>
+                            <div class="font-semibold text-sm text-slate-900">NovaCart E-Commerce</div>
+                            <div class="text-xs text-slate-500">Orders, returns, shipping & promo policies</div>
+                        </div>
+                    </button>
+
+                    <button onclick="selectContext('saas')" data-ctx="saas" class="ctx-btn text-left p-3 rounded-xl border border-slate-200 hover:border-indigo-300 bg-white transition-all flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="fa-solid fa-cloud text-sm"></i>
+                        </div>
+                        <div>
+                            <div class="font-semibold text-sm text-slate-900">CloudPulse SaaS</div>
+                            <div class="text-xs text-slate-500">API limits, billing tiers, SSO & uptime SLA</div>
+                        </div>
+                    </button>
+
+                    <button onclick="selectContext('campus')" data-ctx="campus" class="ctx-btn text-left p-3 rounded-xl border border-slate-200 hover:border-indigo-300 bg-white transition-all flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="fa-solid fa-square-parking text-sm"></i>
+                        </div>
+                        <div>
+                            <div class="font-semibold text-sm text-slate-900">MetroCampus Smart Parking</div>
+                            <div class="text-xs text-slate-500">EV bays, permits, LPR gates & violations</div>
+                        </div>
+                    </button>
+
+                    <button onclick="selectContext('custom')" data-ctx="custom" class="ctx-btn text-left p-3 rounded-xl border border-slate-200 hover:border-indigo-300 bg-white transition-all flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 mt-0.5">
+                            <i class="fa-solid fa-pen-to-square text-sm"></i>
+                        </div>
+                        <div>
+                            <div class="font-semibold text-sm text-slate-900">Custom Knowledge Base</div>
+                            <div class="text-xs text-slate-500">Paste your own FAQs, policies & mock data</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Knowledge Base Viewer / Editor -->
+            <div class="p-4 flex-1 flex flex-col">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Knowledge Base Grounding</span>
+                    <span id="kbStatusBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">Read-Only Preset</span>
+                </div>
+                <textarea id="kbEditor" readonly class="w-full flex-1 min-h-[180px] p-3 text-xs leading-relaxed bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white resize-none font-mono"></textarea>
+                <div id="customKbActions" class="hidden mt-2 flex justify-end">
+                    <button onclick="saveCustomKb()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors">
+                        <i class="fa-solid fa-check mr-1"></i> Apply Custom KB
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CENTER: Chat Interface (Adapts between Full Helpdesk & Simulated Website Widget) -->
+        <section id="chatContainerWrapper" class="flex-1 flex flex-col bg-slate-100/70 relative overflow-hidden">
+
+            <!-- Simulated Host Website Background (Only visible in Widget Preview Mode) -->
+            <div id="simulatedWebsiteBg" class="hidden absolute inset-0 overflow-y-auto p-6 sm:p-10 bg-gradient-to-br from-slate-100 via-indigo-50/40 to-slate-200">
+                <div class="max-w-4xl mx-auto">
+                    <div class="flex items-center justify-between pb-6 border-b border-slate-200/80">
+                        <div class="flex items-center gap-2 font-bold text-xl text-slate-800">
+                            <span class="w-3 h-3 rounded-full bg-indigo-600"></span>
+                            <span id="simSiteName">NovaCart Storefront</span>
+                        </div>
+                        <div class="flex gap-4 text-sm text-slate-500">
+                            <span>Products</span>
+                            <span>Pricing</span>
+                            <span>Help Center</span>
+                        </div>
+                    </div>
+                    <div class="py-12">
+                        <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-semibold">Embeddable Widget Live Preview</span>
+                        <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 tracking-tight">Experience seamless customer support directly on your website.</h2>
+                        <p class="text-slate-600 mt-3 max-w-xl text-base leading-relaxed">This preview demonstrates how QuickSupport AI appears as a floating concierge widget for your end-users while retaining full access to your selected knowledge base and live order lookup tools.</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
+                            <div class="bg-white/80 backdrop-blur p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                                <div class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center mb-3"><i class="fa-solid fa-bolt"></i></div>
+                                <h3 class="font-semibold text-slate-900 text-sm">Instant Resolution</h3>
+                                <p class="text-xs text-slate-500 mt-1">Answers grounded strictly in your company policies in under 2 seconds.</p>
+                            </div>
+                            <div class="bg-white/80 backdrop-blur p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                                <div class="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center mb-3"><i class="fa-solid fa-magnifying-glass-location"></i></div>
+                                <h3 class="font-semibold text-slate-900 text-sm">Live Lookups</h3>
+                                <p class="text-xs text-slate-500 mt-1">Try asking about order #ORD-8842 or ticket #TKT-109 in the chat widget.</p>
+                            </div>
+                            <div class="bg-white/80 backdrop-blur p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                                <div class="w-9 h-9 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center mb-3"><i class="fa-solid fa-user-shield"></i></div>
+                                <h3 class="font-semibold text-slate-900 text-sm">Smart Escalation</h3>
+                                <p class="text-xs text-slate-500 mt-1">Seamless handoff to human agents with auto-generated triage tickets.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actual Chat Card (Full-bleed in Helpdesk Mode, Floating Card in Widget Mode) -->
+            <div id="chatCard" class="flex-1 flex flex-col bg-white overflow-hidden transition-all duration-300">
+
+                <!-- Chat Sub-header -->
+                <div class="px-4 sm:px-6 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
+                    <div class="flex items-center gap-3">
+                        <div class="relative">
+                            <div class="w-9 h-9 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+                                QS
+                            </div>
+                            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 id="activeBotTitle" class="font-semibold text-sm text-slate-900">NovaCart Support Concierge</h2>
+                            </div>
+                            <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                                <span class="text-emerald-600 font-medium">Online • Powered by AI</span>
+                                <span>•</span>
+                                <span id="activeKbLabel">E-Commerce KB</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- One-Click Escalate Button -->
+                    <button onclick="triggerManualEscalation()" id="btnEscalate" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-life-ring text-amber-600"></i>
+                        <span>Escalate to Human Agent</span>
+                    </button>
+                </div>
+
+                <!-- Messages Feed -->
+                <div id="chatMessages" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-slate-50/50">
+                    <!-- Messages injected dynamically -->
+                </div>
+
+                <!-- Quick-Reply Suggestion Chips -->
+                <div id="quickRepliesContainer" class="px-4 sm:px-6 py-2.5 bg-white border-t border-slate-100 flex items-center gap-2 overflow-x-auto shrink-0">
+                    <!-- Chips injected dynamically -->
+                </div>
+
+                <!-- Chat Input Bar -->
+                <div class="p-3 sm:p-4 bg-white border-t border-slate-200 shrink-0">
+                    <form id="chatForm" onsubmit="handleUserSubmit(event)" class="flex items-center gap-2">
+                        <input
+                            type="text"
+                            id="userInput"
+                            placeholder="Ask a question, check order #ORD-8842, or request help..."
+                            autocomplete="off"
+                            class="flex-1 px-4 py-3 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 text-sm text-slate-800 placeholder-slate-400 transition-all outline-none"
+                        >
+                        <button
+                            type="submit"
+                            id="sendBtn"
+                            class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-sm shadow-indigo-200 transition-all flex items-center gap-2 shrink-0"
+                        >
+                            <span>Send</span>
+                            <i class="fa-solid fa-paper-plane text-xs"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT SIDEBAR: Live Analytics & Generated Support Tickets -->
+        <aside id="rightSidebar" class="hidden xl:flex w-80 2xl:w-96 bg-white border-l border-slate-200 flex-col shrink-0 overflow-y-auto">
+            <div class="p-4 border-b border-slate-100">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Live Session Telemetry</h3>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs text-slate-500">Customer Sentiment</div>
+                        <div id="statSentiment" class="text-sm font-bold text-emerald-600 mt-1 flex items-center gap-1.5">
+                            <i class="fa-regular fa-face-smile"></i> Neutral / Positive
+                        </div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs text-slate-500">Detected Intent</div>
+                        <div id="statIntent" class="text-sm font-bold text-indigo-600 mt-1 truncate">
+                            General Inquiry
+                        </div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs text-slate-500">AI Containment</div>
+                        <div id="statContainment" class="text-sm font-bold text-slate-800 mt-1">
+                            100% Automated
+                        </div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="text-xs text-slate-500">Turns / Tickets</div>
+                        <div id="statCounts" class="text-sm font-bold text-slate-800 mt-1">
+                            1 Msg • 0 Tickets
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Escalated Support Tickets Feed -->
+            <div class="p-4 flex-1 flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Escalated Support Tickets</h3>
+                    <span id="ticketBadgeCount" class="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">0</span>
+                </div>
+
+                <div id="ticketsList" class="space-y-3 flex-1">
+                    <!-- Empty State -->
+                    <div id="emptyTicketsState" class="text-center py-10 px-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50/50">
+                        <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-2">
+                            <i class="fa-solid fa-ticket"></i>
+                        </div>
+                        <p class="text-xs font-medium text-slate-600">No Escalated Tickets Yet</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Click "Escalate to Human Agent" or express urgency to generate a structured triage summary.</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+    </main>
+
+    <!-- Mobile / Tablet Drawer Toggle Bar for Analytics & KB on smaller screens -->
+    <div class="md:hidden bg-white border-t border-slate-200 px-4 py-2 flex justify-around text-xs font-medium text-slate-600 shrink-0">
+        <button onclick="toggleMobileDrawer('kb')" class="flex items-center gap-1.5 py-1 text-indigo-600">
+            <i class="fa-solid fa-book"></i> Knowledge Base
+        </button>
+        <button onclick="toggleMobileDrawer('tickets')" class="flex items-center gap-1.5 py-1">
+            <i class="fa-solid fa-ticket"></i> Tickets (<span id="mobileTicketCount">0</span>)
+        </button>
+    </div>
+
+    <!-- Notification Toast (Replaces alert()) -->
+    <div id="toastNotification" class="fixed bottom-16 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-xs font-medium border border-slate-700">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+            <span id="toastMessage">Action completed</span>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. KNOWLEDGE BASES & MOCK LOOKUP RECORDS
+        // ==========================================
+        const KNOWLEDGE_BASES = {
+            ecommerce: {
+                title: "NovaCart Support Concierge",
+                siteName: "NovaCart Storefront",
+                label: "E-Commerce KB",
+                welcome: "Hi there! 👋 Welcome to **NovaCart Support**. I can help you track orders, start a return, or answer questions about shipping and warranties. How can I assist you today?",
+                chips: [
+                    "Track order #ORD-8842",
+                    "What is your return policy?",
+                    "Where is order #ORD-9910?",
+                    "I received a damaged item"
+                ],
+                content: `COMPANY: NovaCart E-Commerce
+POLICIES:
+- Free standard shipping (3-5 business days) on orders over $50; otherwise $5.99. Express shipping (1-2 business days) is $14.99.
+- 30-day hassle-free returns for unused items in original packaging. Return shipping is free for defective items; $6.95 deduction for change-of-mind returns.
+- Refunds are processed within 3-5 business days after warehouse inspection.
+- Warranty: 1-year limited manufacturer warranty on all electronics.
+
+LIVE ORDER DATABASE (SIMULATED):
+- Order #ORD-8842: Status = "Out for Delivery" via FedEx (Tracking: FX9928172). Items: Wireless Noise-Canceling Headphones ($199). Estimated arrival: Today by 6:00 PM.
+- Order #ORD-9910: Status = "Delayed at Customs" in Memphis, TN. Items: Mechanical Keyboard ($129). New estimated delivery: +2 business days.
+- Order #ORD-7721: Status = "Delivered" on Nov 28. Items: USB-C Hub ($45). Eligible for return until Dec 28.`
+            },
+            saas: {
+                title: "CloudPulse Technical & Billing AI",
+                siteName: "CloudPulse Workspace",
+                label: "SaaS Platform KB",
+                welcome: "Hello! 👋 Welcome to **CloudPulse Support**. Ask me about API rate limits, subscription upgrades, SSO setup, or look up an active incident ticket.",
+                chips: [
+                    "Check ticket #TKT-109",
+                    "Compare Pro vs Enterprise plans",
+                    "Why am I getting HTTP 429 errors?",
+                    "Request invoice refund"
+                ],
+                content: `COMPANY: CloudPulse SaaS Platform
+PLANS & BILLING:
+- Starter Plan ($29/mo): Up to 5 seats, 10,000 API requests/day, standard email support.
+- Pro Plan ($99/mo): Up to 25 seats, 100,000 API requests/day, webhooks, 99.9% uptime SLA.
+- Enterprise Plan (Custom): Unlimited seats, 1M+ API requests/day, SAML SSO, dedicated Slack channel, 99.99% SLA.
+- Billing Policy: Annual plans receive a 20% discount. Refunds are available within 14 days of initial purchase if API usage is under 1,000 calls.
+
+TECHNICAL & TICKET DATABASE (SIMULATED):
+- HTTP 429 Error: Indicates rate limit exceeded (max 60 requests/minute on Starter, 300/min on Pro). Solution: Implement exponential backoff or upgrade tier.
+- Ticket #TKT-109: Status = "Investigating" (Severity: High). Issue: Webhook delivery latency in US-East region. Engineering ETA for patch: 45 minutes.
+- Ticket #TKT-104: Status = "Resolved". Issue: SAML XML metadata certificate rotation completed.`
+            },
+            campus: {
+                title: "MetroCampus Smart Parking Assistant",
+                siteName: "MetroCampus Mobility Portal",
+                label: "Smart Parking KB",
+                welcome: "Welcome to **MetroCampus Smart Parking**! 🚗 I can help with Zone A–D permit rules, EV charging stations, License Plate Recognition (LPR) gate issues, or citation lookups.",
+                chips: [
+                    "Where are the EV chargers?",
+                    "Check permit #PRM-402",
+                    "Gate won't read my license plate",
+                    "Appeal citation #CIT-551"
+                ],
+                content: `ORGANIZATION: MetroCampus Smart Parking & Mobility
+PARKING ZONES & RULES:
+- Zone A (Central Deck): Faculty & Staff permits only (7:00 AM – 5:00 PM). Open to visitors after 5:00 PM at $2/hr.
+- Zone B & C (North/South Lots): Student commuter permits ($120/semester). Overnight parking prohibited between 2:00 AM – 5:00 AM.
+- EV Charging Bays: Located on Level 1 of Central Deck (12 Level-2 ChargePoint stalls) and South Lot (4 DC Fast Chargers). First 2 hours free with active permit; $0.35/kWh thereafter.
+- LPR Gates: Cameras scan front/rear plates automatically. Ensure plates are clean and registered in the portal.
+
+LIVE PERMIT & CITATION DATABASE (SIMULATED):
+- Permit #PRM-402: Holder = Alex Rivera, Status = "Active (Zone B)", Linked Plate = "ABC-1234", Valid through May 31.
+- Citation #CIT-551: Issued for "Expired Meter in Zone A", Fine = $35. Eligible for first-time warning waiver if appealed within 7 days.`
+            },
+            custom: {
+                title: "Custom Business Support Agent",
+                siteName: "Your Brand Website",
+                label: "Custom KB",
+                welcome: "Hello! 👋 I'm running on your **Custom Knowledge Base**. Edit the policies on the left panel and click **Apply Custom KB**, then test me with customer questions!",
+                chips: [
+                    "What are your business hours?",
+                    "What is your refund policy?",
+                    "How do I contact human support?"
+                ],
+                content: `COMPANY: Acme Co. (Custom Template)
+HOURS: Monday - Friday, 9:00 AM - 6:00 PM EST.
+SUPPORT EMAIL: support@example.com
+POLICIES:
+- All consultations include a 100% satisfaction guarantee.
+- Custom orders require a 50% deposit and take 7-10 business days to fulfill.
+- VIP members get priority 24/7 phone support.`
+            }
+        };
+
+        // ==========================================
+        // 2. APPLICATION STATE
+        // ==========================================
+        let currentContext = 'ecommerce';
+        let currentView = 'helpdesk'; // 'helpdesk' or 'widget'
+        let chatHistory = []; // { role: 'user'|'bot'|'system', text, intent, sentiment, timestamp, ticket? }
+        let tickets = [];
+        let isGenerating = false;
+
+        // ==========================================
+        // 3. INITIALIZATION & UI RENDERING
+        // ==========================================
+        window.onload = function () {
+            selectContext('ecommerce', true);
+        };
+
+        function selectContext(ctxKey, isInitial = false) {
+            currentContext = ctxKey;
+            const kb = KNOWLEDGE_BASES[ctxKey];
+
+            // Update Context Button Styles
+            document.querySelectorAll('.ctx-btn').forEach(btn => {
+                const isSelected = btn.getAttribute('data-ctx') === ctxKey;
+                const iconBox = btn.querySelector('div:first-child');
+                if (isSelected) {
+                    btn.className = "ctx-btn text-left p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50/50 transition-all flex items-start gap-3";
+                    iconBox.className = "w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5";
+                } else {
+                    btn.className = "ctx-btn text-left p-3 rounded-xl border border-slate-200 hover:border-indigo-300 bg-white transition-all flex items-start gap-3";
+                    iconBox.className = "w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 mt-0.5";
+                }
+            });
+
+            // Update KB Editor
+            const kbEditor = document.getElementById('kbEditor');
+            const kbStatusBadge = document.getElementById('kbStatusBadge');
+            const customKbActions = document.getElementById('customKbActions');
+
+            kbEditor.value = kb.content;
+            if (ctxKey === 'custom') {
+                kbEditor.readOnly = false;
+                kbStatusBadge.textContent = "Editable Mode";
+                kbStatusBadge.className = "text-[11px] font-medium px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700";
+                customKbActions.classList.remove('hidden');
+            } else {
+                kbEditor.readOnly = true;
+                kbStatusBadge.textContent = "Read-Only Preset";
+                kbStatusBadge.className = "text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600";
+                customKbActions.classList.add('hidden');
+            }
+
+            // Update Headers
+            document.getElementById('activeBotTitle').textContent = kb.title;
+            document.getElementById('activeKbLabel').textContent = kb.label;
+            document.getElementById('simSiteName').textContent = kb.siteName;
+
+            // Reset chat for clean context switch
+            chatHistory = [{
+                role: 'bot',
+                text: kb.welcome,
+                timestamp: getCurrentTime()
+            }];
+
+            renderMessages();
+            renderQuickChips(kb.chips);
+            updateTelemetry();
+
+            if (!isInitial) {
+                showToast(`Switched knowledge base to ${kb.label}`);
+            }
+        }
+
+        function saveCustomKb() {
+            const newText = document.getElementById('kbEditor').value.trim();
+            if (!newText) {
+                showToast("Knowledge base cannot be empty.", "error");
+                return;
+            }
+            KNOWLEDGE_BASES.custom.content = newText;
+            showToast("Custom Knowledge Base updated & active!");
+        }
+
+        function setViewMode(mode) {
+            currentView = mode;
+            const btnHelpdesk = document.getElementById('btnViewHelpdesk');
+            const btnWidget = document.getElementById('btnViewWidget');
+            const leftSidebar = document.getElementById('leftSidebar');
+            const rightSidebar = document.getElementById('rightSidebar');
+            const simBg = document.getElementById('simulatedWebsiteBg');
+            const chatCard = document.getElementById('chatCard');
+
+            if (mode === 'helpdesk') {
+                btnHelpdesk.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-600 shadow-sm flex items-center gap-1.5";
+                btnWidget.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5";
+
+                leftSidebar.classList.remove('hidden');
+                rightSidebar.classList.add('xl:flex');
+                simBg.classList.add('hidden');
+
+                chatCard.className = "flex-1 flex flex-col bg-white overflow-hidden transition-all duration-300";
+            } else {
+                btnWidget.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-indigo-600 shadow-sm flex items-center gap-1.5";
+                btnHelpdesk.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5";
+
+                leftSidebar.classList.add('hidden');
+                rightSidebar.classList.remove('xl:flex');
+                simBg.classList.remove('hidden');
+
+                // Floating widget styling
+                chatCard.className = "w-full sm:w-[420px] h-[600px] max-h-[85vh] sm:ml-auto sm:mr-8 sm:my-auto rounded-2xl shadow-2xl border border-slate-200 flex flex-col bg-white overflow-hidden z-10 transition-all duration-300";
+            }
+        }
+
+        function renderQuickChips(chips) {
+            const container = document.getElementById('quickRepliesContainer');
+            if (!chips || chips.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+            container.innerHTML = chips.map(chip => `
+                <button
+                    type="button"
+                    onclick="sendQuickReply('${chip.replace(/'/g, "\\'")}')"
+                    class="whitespace-nowrap px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 text-xs font-medium transition-colors shrink-0"
+                >
+                    ${escapeHtml(chip)}
+                </button>
+            `).join('');
+        }
+
+        function sendQuickReply(text) {
+            if (isGenerating) return;
+            document.getElementById('userInput').value = text;
+            handleUserSubmit(new Event('submit'));
+        }
+
+        // ==========================================
+        // 4. GEMINI API INTEGRATION (STRUCTURED JSON)
+        // ==========================================
+        async function callGeminiSupportAgent(userMessage) {
+            const kbContent = document.getElementById('kbEditor').value;
+            const systemInstruction = `You are QuickSupport AI, an empathetic, accurate, and concise customer support specialist.
+Strictly ground your answers in the provided KNOWLEDGE BASE & SIMULATED DATABASE below.
+If the user asks about an order ID, ticket ID, permit, or citation listed in the database, provide the exact status and details.
+If the user asks for something outside the knowledge base, politely state what you don't have on file and offer to escalate to a human agent.
+Analyze the user's message to classify their intent and sentiment accurately.
+Set 'needsEscalation' to true ONLY if the user explicitly asks for a human/agent, is severely frustrated/angry, or has a critical issue that requires human intervention (e.g. damaged item refund, billing dispute, urgent outage).
+
+KNOWLEDGE BASE:
+${kbContent}`;
+
+            // Build recent conversation history for context
+            const recentTurns = chatHistory.slice(-8).map(msg => ({
+                role: msg.role === 'user' ? 'user' : 'model',
+                parts: [{ text: msg.text }]
+            }));
+            recentTurns.push({
+                role: 'user',
+                parts: [{ text: userMessage }]
+            });
+
+            const payload = {
+                contents: recentTurns,
+                systemInstruction: {
+                    parts: [{ text: systemInstruction }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            reply: {
+                                type: "STRING",
+                                description: "Helpful, polite customer support response formatted cleanly with markdown bolding where appropriate."
+                            },
+                            intent: {
+                                type: "STRING",
+                                enum: ["Inquiry", "Order / Ticket Lookup", "Billing", "Technical Issue", "Escalation Needed"],
+                                description: "Primary intent category of the customer's message."
+                            },
+                            sentiment: {
+                                type: "STRING",
+                                enum: ["Positive", "Neutral", "Frustrated", "Urgent"],
+                                description: "Detected emotional tone of the customer."
+                            },
+                            needsEscalation: {
+                                type: "BOOLEAN",
+                                description: "True if the user explicitly requests a human agent or has an unresolved dispute/damaged item."
+                            },
+                            ticketSummary: {
+                                type: "STRING",
+                                description: "A concise 1-sentence summary of the customer's issue for a human support agent."
+                            },
+                            ticketPriority: {
+                                type: "STRING",
+                                enum: ["Low", "Medium", "High", "Critical"],
+                                description: "Recommended support ticket priority."
+                            },
+                            suggestedReplies: {
+                                type: "ARRAY",
+                                items: { type: "STRING" },
+                                description: "2 to 3 short follow-up quick-reply options for the customer."
+                            }
+                        },
+                        required: ["reply", "intent", "sentiment", "needsEscalation", "ticketSummary", "ticketPriority", "suggestedReplies"]
+                    }
+                }
+            };
+
+            const apiKey = ""; // Canvas runtime injects the API key automatically
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            // Exponential backoff retry wrapper
+            const maxRetries = 3;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!rawText) throw new Error("Empty model response");
+
+                    return JSON.parse(rawText);
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                    const delay = Math.pow(2, attempt) * 1000;
+                    await new Promise(res => setTimeout(res, delay));
+                }
+            }
+        }
+
+        // ==========================================
+        // 5. CHAT SUBMISSION & ESCALATION FLOWS
+        // ==========================================
+        async function handleUserSubmit(e) {
+            e.preventDefault();
+            if (isGenerating) return;
+
+            const inputEl = document.getElementById('userInput');
+            const text = inputEl.value.trim();
+            if (!text) return;
+
+            inputEl.value = '';
+            isGenerating = true;
+            document.getElementById('sendBtn').disabled = true;
+
+            // Append user message optimistically
+            const userMsgObj = {
+                role: 'user',
+                text: text,
+                intent: 'Analyzing...',
+                sentiment: 'Neutral',
+                timestamp: getCurrentTime()
+            };
+            chatHistory.push(userMsgObj);
+            renderMessages();
+            showTypingIndicator();
+
+            try {
+                const aiData = await callGeminiSupportAgent(text);
+
+                // Update user message with detected intent & sentiment badges
+                userMsgObj.intent = aiData.intent || 'Inquiry';
+                userMsgObj.sentiment = aiData.sentiment || 'Neutral';
+
+                removeTypingIndicator();
+
+                // Append AI response
+                chatHistory.push({
+                    role: 'bot',
+                    text: aiData.reply,
+                    timestamp: getCurrentTime()
+                });
+
+                // Update quick reply chips
+                if (aiData.suggestedReplies && aiData.suggestedReplies.length > 0) {
+                    renderQuickChips(aiData.suggestedReplies);
+                }
+
+                // Auto-escalate if AI detects explicit escalation need
+                if (aiData.needsEscalation) {
+                    createSupportTicket(
+                        aiData.intent,
+                        aiData.ticketSummary || text,
+                        aiData.ticketPriority || 'High',
+                        aiData.sentiment
+                    );
+                }
+
+                renderMessages();
+                updateTelemetry(userMsgObj.intent, userMsgObj.sentiment);
+
+            } catch (error) {
+                removeTypingIndicator();
+                userMsgObj.intent = 'System Error';
+                chatHistory.push({
+                    role: 'bot',
+                    text: "I'm having a momentary connection issue reaching the AI engine. Please try sending your message again or click **Escalate to Human Agent** above.",
+                    timestamp: getCurrentTime()
+                });
+                renderMessages();
+            } finally {
+                isGenerating = false;
+                document.getElementById('sendBtn').disabled = false;
+                inputEl.focus();
+            }
+        }
+
+        function triggerManualEscalation() {
+            const lastUserMsgs = chatHistory.filter(m => m.role === 'user');
+            const lastIntent = lastUserMsgs.length > 0 ? lastUserMsgs[lastUserMsgs.length - 1].intent : 'Escalation Needed';
+            const lastSentiment = lastUserMsgs.length > 0 ? lastUserMsgs[lastUserMsgs.length - 1].sentiment : 'Neutral';
+            const summaryText = lastUserMsgs.length > 0
+                ? `Customer requested live agent assistance regarding: "${lastUserMsgs[lastUserMsgs.length - 1].text}"`
+                : `Customer initiated direct live agent handoff from ${KNOWLEDGE_BASES[currentContext].label}.`;
+
+            createSupportTicket(
+                lastIntent === 'Analyzing...' ? 'Escalation Needed' : lastIntent,
+                summaryText,
+                lastSentiment === 'Frustrated' || lastSentiment === 'Urgent' ? 'High' : 'Medium',
+                lastSentiment
+            );
+        }
+
+        function createSupportTicket(intent, summary, priority, sentiment) {
+            const ticketId = `QS-${Math.floor(1000 + Math.random() * 9000)}`;
+            const ticket = {
+                id: ticketId,
+                context: KNOWLEDGE_BASES[currentContext].label,
+                intent: intent || 'Escalation Needed',
+                summary: summary,
+                priority: priority || 'Medium',
+                sentiment: sentiment || 'Neutral',
+                createdAt: getCurrentTime()
+            };
+
+            tickets.unshift(ticket);
+
+            // Inject structured ticket card directly into the chat stream
+            chatHistory.push({
+                role: 'ticket',
+                ticket: ticket,
+                timestamp: ticket.createdAt
+            });
+
+            renderMessages();
+            renderTicketsSidebar();
+            updateTelemetry(ticket.intent, ticket.sentiment);
+            showToast(`Support Ticket ${ticketId} created & routed to queue`);
+        }
+
+        // ==========================================
+        // 6. RENDERING HELPERS
+        // ==========================================
+        function renderMessages() {
+            const container = document.getElementById('chatMessages');
+            container.innerHTML = chatHistory.map(msg => {
+                if (msg.role === 'user') {
+                    const badgeStyle = getIntentBadgeStyle(msg.intent);
+                    const sentimentIcon = getSentimentIcon(msg.sentiment);
+                    return `
+                        <div class="flex flex-col items-end chat-bubble-enter">
+                            <div class="flex items-center gap-1.5 mb-1">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${badgeStyle}">
+                                    ${sentimentIcon} ${escapeHtml(msg.intent)}
+                                </span>
+                                <span class="text-[10px] text-slate-400">${msg.timestamp}</span>
+                            </div>
+                            <div class="max-w-[85%] sm:max-w-[75%] px-4 py-3 rounded-2xl rounded-tr-sm bg-indigo-600 text-white text-sm leading-relaxed shadow-sm">
+                                ${escapeHtml(msg.text)}
+                            </div>
+                        </div>
+                    `;
+                } else if (msg.role === 'bot') {
+                    return `
+                        <div class="flex items-start gap-2.5 chat-bubble-enter">
+                            <div class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold shrink-0 mt-1">
+                                AI
+                            </div>
+                            <div class="flex flex-col items-start max-w-[85%] sm:max-w-[78%]">
+                                <div class="px-4 py-3 rounded-2xl rounded-tl-sm bg-white border border-slate-200/90 text-slate-800 text-sm leading-relaxed shadow-sm">
+                                    ${formatMarkdown(msg.text)}
+                                </div>
+                                <span class="text-[10px] text-slate-400 mt-1 ml-1">${msg.timestamp}</span>
+                            </div>
+                        </div>
+                    `;
+                } else if (msg.role === 'ticket') {
+                    const t = msg.ticket;
+                    const priorityBadge = t.priority === 'High' || t.priority === 'Critical'
+                        ? 'bg-rose-100 text-rose-700 border-rose-200'
+                        : 'bg-amber-100 text-amber-800 border-amber-200';
+                    return `
+                        <div class="my-2 mx-auto max-w-md w-full bg-gradient-to-br from-amber-50 to-orange-50/60 border border-amber-200 rounded-2xl p-4 shadow-sm chat-bubble-enter">
+                            <div class="flex items-center justify-between border-b border-amber-200/70 pb-2.5 mb-2.5">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-6 h-6 rounded-lg bg-amber-500 text-white flex items-center justify-center text-xs">
+                                        <i class="fa-solid fa-headset"></i>
+                                    </span>
+                                    <div>
+                                        <div class="text-xs font-bold text-slate-900">Human Agent Handoff Initiated</div>
+                                        <div class="text-[11px] text-slate-500">Ticket ID: <span class="font-mono font-bold text-slate-800">${t.id}</span></div>
+                                    </div>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${priorityBadge}">
+                                    ${t.priority} Priority
+                                </span>
+                            </div>
+                            <div class="space-y-1.5 text-xs">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-500">Customer Intent:</span>
+                                    <span class="font-semibold text-slate-800">${escapeHtml(t.intent)}</span>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 block mb-0.5">Triage Summary:</span>
+                                    <p class="p-2 rounded-lg bg-white/80 border border-amber-200/60 text-slate-700 leading-relaxed">${escapeHtml(t.summary)}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                return '';
+            }).join('');
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const container = document.getElementById('chatMessages');
+            const typingHtml = `
+                <div id="typingIndicator" class="flex items-start gap-2.5 chat-bubble-enter">
+                    <div class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold shrink-0 mt-1">
+                        AI
+                    </div>
+                    <div class="px-4 py-3.5 rounded-2xl rounded-tl-sm bg-white border border-slate-200 shadow-sm flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-indigo-400 typing-dot"></span>
+                        <span class="w-2 h-2 rounded-full bg-indigo-400 typing-dot"></span>
+                        <span class="w-2 h-2 rounded-full bg-indigo-400 typing-dot"></span>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', typingHtml);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const el = document.getElementById('typingIndicator');
+            if (el) el.remove();
+        }
+
+        function renderTicketsSidebar() {
+            const list = document.getElementById('ticketsList');
+            document.getElementById('ticketBadgeCount').textContent = tickets.length;
+            document.getElementById('mobileTicketCount').textContent = tickets.length;
+
+            if (tickets.length === 0) {
+                list.innerHTML = `
+                    <div id="emptyTicketsState" class="text-center py-10 px-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50/50">
+                        <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-2">
+                            <i class="fa-solid fa-ticket"></i>
+                        </div>
+                        <p class="text-xs font-medium text-slate-600">No Escalated Tickets Yet</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Click "Escalate to Human Agent" or express urgency to generate a structured triage summary.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = tickets.map(t => `
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300 transition-all space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono text-xs font-bold text-indigo-600">${t.id}</span>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${t.priority === 'High' || t.priority === 'Critical' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}">
+                            ${t.priority}
+                        </span>
+                    </div>
+                    <div class="text-xs font-semibold text-slate-800">${escapeHtml(t.intent)}</div>
+                    <p class="text-[11px] text-slate-600 leading-relaxed line-clamp-3">${escapeHtml(t.summary)}</p>
+                    <div class="pt-1 border-t border-slate-200/70 flex items-center justify-between text-[10px] text-slate-400">
+                        <span>${escapeHtml(t.context)}</span>
+                        <span>${t.createdAt}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateTelemetry(latestIntent = 'General Inquiry', latestSentiment = 'Neutral') {
+            const sentimentEl = document.getElementById('statSentiment');
+            const intentEl = document.getElementById('statIntent');
+            const containmentEl = document.getElementById('statContainment');
+            const countsEl = document.getElementById('statCounts');
+
+            intentEl.textContent = latestIntent;
+
+            if (latestSentiment === 'Frustrated' || latestSentiment === 'Urgent') {
+                sentimentEl.className = "text-sm font-bold text-rose-600 mt-1 flex items-center gap-1.5";
+                sentimentEl.innerHTML = `<i class="fa-regular fa-face-frown"></i> ${latestSentiment}`;
+            } else if (latestSentiment === 'Positive') {
+                sentimentEl.className = "text-sm font-bold text-emerald-600 mt-1 flex items-center gap-1.5";
+                sentimentEl.innerHTML = `<i class="fa-regular fa-face-smile"></i> Positive`;
+            } else {
+                sentimentEl.className = "text-sm font-bold text-slate-700 mt-1 flex items-center gap-1.5";
+                sentimentEl.innerHTML = `<i class="fa-regular fa-face-meh"></i> Neutral`;
+            }
+
+            const msgCount = chatHistory.filter(m => m.role === 'user' || m.role === 'bot').length;
+            countsEl.textContent = `${msgCount} Msgs • ${tickets.length} Tickets`;
+
+            if (tickets.length > 0) {
+                containmentEl.textContent = "Escalated to Agent";
+                containmentEl.className = "text-sm font-bold text-amber-600 mt-1";
+            } else {
+                containmentEl.textContent = "100% AI Resolved";
+                containmentEl.className = "text-sm font-bold text-emerald-600 mt-1";
+            }
+        }
+
+        // ==========================================
+        // 7. UTILITY & EXPORT FUNCTIONS
+        // ==========================================
+        function clearConversation() {
+            tickets = [];
+            renderTicketsSidebar();
+            selectContext(currentContext, true);
+            showToast("Conversation and ticket queue cleared");
+        }
+
+        function exportTranscript() {
+            const kb = KNOWLEDGE_BASES[currentContext];
+            let content = `QUICKSUPPORT AI — CHAT TRANSCRIPT\n`;
+            content += `Context: ${kb.title} (${kb.label})\n`;
+            content += `Exported: ${new Date().toLocaleString()}\n`;
+            content += `=================================================\n\n`;
+
+            chatHistory.forEach(item => {
+                if (item.role === 'user') {
+                    content += `[${item.timestamp}] CUSTOMER (${item.intent} | ${item.sentiment}):\n${item.text}\n\n`;
+                } else if (item.role === 'bot') {
+                    content += `[${item.timestamp}] QUICKSUPPORT AI:\n${item.text}\n\n`;
+                } else if (item.role === 'ticket') {
+                    content += `[${item.timestamp}] *** SUPPORT TICKET GENERATED: ${item.ticket.id} ***\nPriority: ${item.ticket.priority} | Intent: ${item.ticket.intent}\nSummary: ${item.ticket.summary}\n\n`;
+                }
+            });
+
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `QuickSupport-Transcript-${Date.now()}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast("Transcript downloaded (.txt)");
+        }
+
+        function toggleMobileDrawer(panel) {
+            const left = document.getElementById('leftSidebar');
+            const right = document.getElementById('rightSidebar');
+            if (panel === 'kb') {
+                right.classList.add('hidden');
+                left.classList.toggle('hidden');
+            } else {
+                left.classList.add('hidden');
+                right.classList.toggle('hidden');
+                right.classList.toggle('flex');
+            }
+        }
+
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toastNotification');
+            const icon = document.getElementById('toastIcon');
+            document.getElementById('toastMessage').textContent = msg;
+
+            icon.className = type === 'error'
+                ? 'fa-solid fa-circle-exclamation text-rose-400 text-sm'
+                : 'fa-solid fa-circle-check text-emerald-400 text-sm';
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function getIntentBadgeStyle(intent) {
+            switch (intent) {
+                case 'Billing': return 'bg-purple-50 text-purple-700 border-purple-200';
+                case 'Technical Issue': return 'bg-sky-50 text-sky-700 border-sky-200';
+                case 'Escalation Needed': return 'bg-rose-50 text-rose-700 border-rose-200';
+                case 'Order / Ticket Lookup': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                default: return 'bg-slate-100 text-slate-600 border-slate-200';
+            }
+        }
+
+        function getSentimentIcon(sentiment) {
+            switch (sentiment) {
+                case 'Frustrated':
+                case 'Urgent': return '<i class="fa-solid fa-triangle-exclamation text-rose-500"></i>';
+                case 'Positive': return '<i class="fa-solid fa-sparkles text-emerald-500"></i>';
+                default: return '<i class="fa-solid fa-tag text-indigo-400"></i>';
+            }
+        }
+
+        function getCurrentTime() {
+            return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function formatMarkdown(text) {
+            let safe = escapeHtml(text);
+            // Bold (**text**)
+            safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-slate-900">$1</strong>');
+            // Bullet points
+            safe = safe.replace(/^\s*[-*]\s+(.*)$/gm, '<li class="ml-4 list-disc">$1</li>');
+            // Line breaks
+            safe = safe.replace(/\n/g, '<br>');
+            return safe;
+        }
+    </script>
+</body>
+</html>
